@@ -68,11 +68,9 @@
     <section id="ai-quiz-generator" class="quiz-hero-section">
       <div class="container">
         <header class="quiz-hero-header">
-          <h2 class="mainheading">AI Quiz <span>Generator</span></h2>
+          <h2 class="mainheading">Quiz <span>Generator</span></h2>
           <p class="quiz-sub">
-            Create personalized quizzes on any topic using our advanced AI.
-            Customize difficulty, question count, and let AI generate unique
-            questions for you.
+            Choose a topic, a difficulty level and the number of questions. Questions come from the Open Trivia Database.
           </p>
         </header>
 
@@ -87,14 +85,19 @@
               <div class="col-12">
                 <label for="topic" class="form-label">Quiz Topic</label>
                 <div class="input-with-icon">
-                  <input
-                    id="topic"
-                    name="topic"
-                    type="text"
-                    class="form-control"
-                    placeholder="Enter any topic... (e.g., Machine Learning, Ancient History, Cooking)"
-                    required
-                  />
+                  <select id="topic" name="topic" class="form-control" required>
+                    <option value="general knowledge" selected>General Knowledge</option>
+                    <option value="books">Books</option>
+                    <option value="film">Film</option>
+                    <option value="music">Music</option>
+                    <option value="science">Science</option>
+                    <option value="computers">Computers</option>
+                    <option value="mathematics">Mathematics</option>
+                    <option value="sports">Sports</option>
+                    <option value="geography">Geography</option>
+                    <option value="history">History</option>
+                    <option value="politics">Politics</option>
+                  </select>
                   <svg class="search-ic" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="currentColor"
