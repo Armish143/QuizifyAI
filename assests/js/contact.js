@@ -1,4 +1,4 @@
-// contact.js — client side validation, file preview, local draft, submit to /api/contact
+// contact.js — client side validation, file preview, local draft, opens the visitor's email app
 (() => {
   const el = id => document.getElementById(id);
   const form = document.getElementById('contact-form');
@@ -84,41 +84,20 @@
     const prevText = sendBtn.textContent;
     sendBtn.textContent = 'Sending...';
 
-    // Prepare payload. If file present, use FormData; otherwise JSON.
+    // This site has no server, so the message opens the visitor's email app, addressed to the owner.
     try {
-      let response;
-      if (attachment.files[0]) {
-        const fd = new FormData();
-        fd.append('name', nameInput.value.trim());
-        fd.append('email', emailInput.value.trim());
-        fd.append('subject', subjectInput.value.trim());
-        fd.append('message', messageInput.value.trim());
-        fd.append('category', categoryInput.value);
-        fd.append('attachment', attachment.files[0]);
-
-        response = await fetch('/api/contact', { method: 'POST', body: fd });
-      } else {
-        const payload = {
-          name: nameInput.value.trim(),
-          email: emailInput.value.trim(),
-          subject: subjectInput.value.trim(),
-          message: messageInput.value.trim(),
-          category: categoryInput.value
-        };
-        response = await fetch('/api/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      }
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(response.status + ' ' + text);
-      }
+      const subject = (subjectInput.value.trim() || 'Message from QuizifyAI contact form');
+      const body =
+        'Name: ' + nameInput.value.trim() + '\n' +
+        'Email: ' + emailInput.value.trim() + '\n' +
+        'Category: ' + categoryInput.value + '\n\n' +
+        messageInput.value.trim();
+      window.location.href =
+        'mailto:aarn69870@gmail.com?subject=' + encodeURIComponent(subject) +
+        '&body=' + encodeURIComponent(body);
 
       // success
-      showFeedback('Message sent — thank you!', 4000);
+      showFeedback('Your email app should open now. Press send there to deliver the message.', 6000);
       form.reset();
       attachPreview.textContent = '';
       localStorage.removeItem(LS_KEY);
