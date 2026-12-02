@@ -1,12 +1,4 @@
-
-
-
-
-//api fetching
-// quizify.js
-
-// quizify.js
-
+// QuizifyAI - loads multiple-choice questions from the Open Trivia Database
 let questions = [];
 let currentIndex = 0;
 let score = 0;
@@ -14,7 +6,7 @@ let score = 0;
 const quizForm = document.getElementById("quiz-config-form");
 const quizContainer = document.getElementById("quiz-container");
 
-// Category map for Open Trivia DB
+// Category ids used by Open Trivia DB
 const categoryMap = {
   "general knowledge": 9,
   "books": 10,
@@ -29,69 +21,72 @@ const categoryMap = {
   "politics": 24,
 };
 
-// Fetch quiz questions
-async function fetchQuestions(topic, count) {
-  try {
-    const key = topic.toLowerCase().trim();
-    const categoryId = categoryMap[key] || 9; // default = General Knowledge
+// Open Trivia DB sends HTML entities (for example &#039;), so decode them to plain text
+function decodeHtml(html) {
+  const el = document.createElement("textarea");
+  el.innerHTML = html;
+  return el.value;
+}
 
-    const url = `https://opentdb.com/api.php?amount=${count}&category=${categoryId}&type=multiple`;
+async function fetchQuestions(topic, count, difficulty) {
+  try {
+    const categoryId = categoryMap[topic.toLowerCase().trim()] || 9;
+    const url =
+      "https://opentdb.com/api.php?amount=" + count +
+      "&category=" + categoryId +
+      "&difficulty=" + difficulty +
+      "&type=multiple";
 
     const res = await fetch(url);
     const data = await res.json();
 
-    questions = data.results;
+    questions = (data.results || []).map((q) => {
+      const correct = decodeHtml(q.correct_answer);
+      const answers = [...q.incorrect_answers.map(decodeHtml), correct].sort(() => Math.random() - 0.5);
+      return { question: decodeHtml(q.question), correct, answers };
+    });
     currentIndex = 0;
     score = 0;
 
     if (questions.length > 0) {
       showQuestion();
     } else {
-      quizContainer.innerHTML = `<p class="text-danger">No questions found for this topic.</p>`;
+      quizContainer.innerHTML = '<p class="text-danger">No questions found for this choice. Try another topic or fewer questions.</p>';
     }
   } catch (error) {
     console.error("Error:", error);
-    quizContainer.innerHTML = `<p class="text-danger">Something went wrong. Try again later.</p>`;
+    quizContainer.innerHTML = '<p class="text-danger">Something went wrong. Try again in a moment.</p>';
   }
 }
 
-// Show current question
 function showQuestion() {
   const q = questions[currentIndex];
   if (!q) return;
 
-  // Shuffle answers
-  let answers = [...q.incorrect_answers, q.correct_answer];
-  answers.sort(() => Math.random() - 0.5);
+  quizContainer.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "card p-3";
 
-  quizContainer.innerHTML = `
-    <div class="card p-3">
-      <h5>Q${currentIndex + 1}: ${q.question}</h5>
-      <ul class="list-group mt-3">
-        ${answers
-          .map(
-            (ans) => `
-          <li class="list-group-item option" data-answer="${ans}">
-            ${ans}
-          </li>`
-          )
-          .join("")}
-      </ul>
-    </div>
-  `;
+  const title = document.createElement("h5");
+  title.textContent = "Q" + (currentIndex + 1) + " of " + questions.length + ": " + q.question;
+  card.appendChild(title);
 
-  document.querySelectorAll(".option").forEach((btn) => {
-    btn.addEventListener("click", () => checkAnswer(btn.dataset.answer));
+  const list = document.createElement("ul");
+  list.className = "list-group mt-3";
+  q.answers.forEach((answer) => {
+    const item = document.createElement("li");
+    item.className = "list-group-item option";
+    item.style.cursor = "pointer";
+    item.textContent = answer;
+    item.addEventListener("click", () => checkAnswer(answer));
+    list.appendChild(item);
   });
+  card.appendChild(list);
+  quizContainer.appendChild(card);
 }
 
-// Check selected answer
 function checkAnswer(selected) {
-  const correct = questions[currentIndex].correct_answer;
-  if (selected === correct) {
-    score++;
-  }
-
+  if (selected === questions[currentIndex].correct) score++;
   currentIndex++;
   if (currentIndex < questions.length) {
     showQuestion();
@@ -100,32 +95,27 @@ function checkAnswer(selected) {
   }
 }
 
-// Show result
 function showResult() {
-  quizContainer.innerHTML = `
-    <div class="card p-4 text-center">
-      <h3>Quiz Completed 🎉</h3>
-      <p>Your Score: ${score} / ${questions.length}</p>
-      <button class="btn btn-primary" onclick="restartQuiz()">Try Again</button>
-    </div>
-  `;
+  quizContainer.innerHTML =
+    '<div class="card p-4 text-center">' +
+    "<h3>Quiz Completed</h3>" +
+    "<p>Your Score: " + score + " / " + questions.length + "</p>" +
+    '<button class="btn btn-primary" id="try-again">Try Again</button>' +
+    "</div>";
+  document.getElementById("try-again").addEventListener("click", restartQuiz);
 }
 
-// Restart quiz
 function restartQuiz() {
   quizContainer.innerHTML = "";
   quizForm.reset();
 }
 
-// Form submit
 quizForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const topic = document.getElementById("topic").value;
   const count = document.getElementById("count").value;
-
+  const difficulty = document.getElementById("difficulty").value;
   if (topic) {
-    fetchQuestions(topic, count);
-  } else {
-    alert("Please enter a quiz topic!");
+    fetchQuestions(topic, count, difficulty);
   }
 });
